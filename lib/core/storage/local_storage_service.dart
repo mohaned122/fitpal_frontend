@@ -8,20 +8,70 @@ class LocalStorageService {
 
   LocalStorageService(this._prefs, this._secureStorage);
 
-  // Secure token storage
-  Future<void> saveAuthToken(String token) async {
-    await _secureStorage.write(key: AppConstants.keyAuthToken, value: token);
+  Future<void> saveAuthSession({
+    required String accessToken,
+    String? refreshToken,
+    required String userId,
+    required String email,
+    required String fullName,
+  }) async {
+    await _secureStorage.write(
+      key: AppConstants.keyAuthToken,
+      value: accessToken,
+    );
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _secureStorage.write(
+        key: AppConstants.keyRefreshToken,
+        value: refreshToken,
+      );
+    }
+    await _secureStorage.write(key: AppConstants.keyUserId, value: userId);
+    await _secureStorage.write(key: AppConstants.keyUserEmail, value: email);
+    await _secureStorage.write(key: AppConstants.keyUserName, value: fullName);
   }
 
-  Future<String?> getAuthToken() async {
-    return await _secureStorage.read(key: AppConstants.keyAuthToken);
+  Future<void> saveRefreshedTokens({
+    required String accessToken,
+    String? refreshToken,
+  }) async {
+    await _secureStorage.write(
+      key: AppConstants.keyAuthToken,
+      value: accessToken,
+    );
+    if (refreshToken != null && refreshToken.isNotEmpty) {
+      await _secureStorage.write(
+        key: AppConstants.keyRefreshToken,
+        value: refreshToken,
+      );
+    }
   }
 
-  Future<void> deleteAuthToken() async {
+  Future<String?> getAuthToken() =>
+      _secureStorage.read(key: AppConstants.keyAuthToken);
+
+  Future<String?> getRefreshToken() =>
+      _secureStorage.read(key: AppConstants.keyRefreshToken);
+
+  Future<String?> getUserId() =>
+      _secureStorage.read(key: AppConstants.keyUserId);
+
+  Future<String?> getUserEmail() =>
+      _secureStorage.read(key: AppConstants.keyUserEmail);
+
+  Future<String?> getUserName() =>
+      _secureStorage.read(key: AppConstants.keyUserName);
+
+  Future<void> deleteAuthToken() =>
+      _secureStorage.delete(key: AppConstants.keyAuthToken);
+
+  Future<void> deleteAuthSession() async {
     await _secureStorage.delete(key: AppConstants.keyAuthToken);
+    await _secureStorage.delete(key: AppConstants.keyRefreshToken);
+    await _secureStorage.delete(key: AppConstants.keyUserId);
+    await _secureStorage.delete(key: AppConstants.keyUserEmail);
+    await _secureStorage.delete(key: AppConstants.keyUserName);
   }
 
-  // Preferences storage
   Future<void> setBool(String key, bool value) async {
     await _prefs.setBool(key, value);
   }

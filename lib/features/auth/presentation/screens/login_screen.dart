@@ -17,8 +17,8 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController(text: 'alex.rivera@example.com');
-  final _passwordController = TextEditingController(text: 'password123');
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
 
   @override
   void dispose() {
@@ -29,10 +29,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (_formKey.currentState!.validate()) {
-      final success = await ref.read(authControllerProvider.notifier).login(
-            _emailController.text.trim(),
-            _passwordController.text,
-          );
+      final success = await ref
+          .read(authControllerProvider.notifier)
+          .login(_emailController.text.trim(), _passwordController.text);
       if (success && mounted) {
         context.go('/dashboard');
       }
@@ -72,16 +71,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     decoration: BoxDecoration(
                       color: AppColors.error.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline, color: AppColors.error, size: 20),
+                        const Icon(
+                          Icons.error_outline,
+                          color: AppColors.error,
+                          size: 20,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             authState.errorMessage!,
-                            style: const TextStyle(color: AppColors.error, fontSize: 13),
+                            style: const TextStyle(
+                              color: AppColors.error,
+                              fontSize: 13,
+                            ),
                           ),
                         ),
                       ],
@@ -159,7 +167,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   height: 48,
                   child: OutlinedButton.icon(
                     onPressed: _handleLogin,
-                    icon: const Icon(Icons.flash_on_rounded, color: AppColors.secondary, size: 18),
+                    icon: const Icon(
+                      Icons.flash_on_rounded,
+                      color: AppColors.secondary,
+                      size: 18,
+                    ),
                     label: const Text('Quick Demo Login'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.textPrimaryDark,
@@ -178,7 +190,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   children: [
                     const Text(
                       'Don\'t have an account? ',
-                      style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
+                      style: TextStyle(
+                        color: AppColors.textSecondaryDark,
+                        fontSize: 14,
+                      ),
                     ),
                     GestureDetector(
                       onTap: () => context.push('/register'),

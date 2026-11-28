@@ -35,7 +35,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   Future<void> _handleRegister() async {
     if (_formKey.currentState!.validate()) {
-      final success = await ref.read(authControllerProvider.notifier).register(
+      final success = await ref
+          .read(authControllerProvider.notifier)
+          .register(
             _nameController.text.trim(),
             _emailController.text.trim(),
             _passwordController.text,
@@ -72,6 +74,30 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   style: AppTextStyles.bodyMedium(),
                 ),
                 const SizedBox(height: 24),
+                if (authState.infoMessage != null ||
+                    authState.errorMessage != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color:
+                          (authState.errorMessage == null
+                                  ? AppColors.secondary
+                                  : AppColors.error)
+                              .withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      authState.errorMessage ?? authState.infoMessage!,
+                      style: TextStyle(
+                        color: authState.errorMessage == null
+                            ? AppColors.secondary
+                            : AppColors.error,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // Name Field
                 CustomTextField(
@@ -111,15 +137,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 CustomTextField(
                   controller: _passwordController,
                   label: 'Password',
-                  hintText: 'at least 6 characters',
+                  hintText: 'at least 8 characters',
                   prefixIcon: Icons.lock_outline,
                   isPassword: true,
                   validator: (value) {
                     if (value == null || value.isEmpty) {
                       return 'Please enter password';
                     }
-                    if (value.length < 6) {
-                      return 'Password must be at least 6 characters';
+                    if (value.length < 8) {
+                      return 'Password must be at least 8 characters';
                     }
                     return null;
                   },
@@ -153,9 +179,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    Expanded(child: _buildGoalCard('Lose Weight', Icons.trending_down)),
+                    Expanded(
+                      child: _buildGoalCard('Lose Weight', Icons.trending_down),
+                    ),
                     const SizedBox(width: 8),
-                    Expanded(child: _buildGoalCard('Build Muscle', Icons.fitness_center)),
+                    Expanded(
+                      child: _buildGoalCard(
+                        'Build Muscle',
+                        Icons.fitness_center,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(child: _buildGoalCard('Stay Fit', Icons.bolt)),
                   ],
@@ -176,7 +209,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   children: [
                     const Text(
                       'Already have an account? ',
-                      style: TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
+                      style: TextStyle(
+                        color: AppColors.textSecondaryDark,
+                        fontSize: 14,
+                      ),
                     ),
                     GestureDetector(
                       onTap: () => context.push('/login'),
@@ -225,14 +261,18 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             Icon(
               icon,
               size: 20,
-              color: isSelected ? AppColors.primary : AppColors.textSecondaryDark,
+              color: isSelected
+                  ? AppColors.primary
+                  : AppColors.textSecondaryDark,
             ),
             const SizedBox(height: 6),
             Text(
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: isSelected ? AppColors.primary : AppColors.textPrimaryDark,
+                color: isSelected
+                    ? AppColors.primary
+                    : AppColors.textPrimaryDark,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
                 fontSize: 11,
               ),

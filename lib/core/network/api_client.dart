@@ -1,4 +1,6 @@
 import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../config/app_config.dart';
 import '../storage/local_storage_service.dart';
 
@@ -72,6 +74,7 @@ class ApiClient {
       'auth/signup',
       'auth/login',
       'auth/refresh',
+      'auth/recover',
     }.contains(normalized);
   }
 
@@ -107,3 +110,13 @@ class ApiClient {
     }
   }
 }
+
+final apiClientProvider = Provider<ApiClient>((ref) {
+  return ApiClient(storage: ref.watch(localStorageServiceProvider));
+});
+
+final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
+  throw StateError(
+    'LocalStorageService must be initialized before the app starts',
+  );
+});

@@ -26,6 +26,7 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
 
   MealType _selectedMeal = MealType.lunch;
   bool _isLoading = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -39,32 +40,50 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
   }
 
   Future<void> _submitFood() async {
-    if (_formKey.currentState!.validate()) {
-      setState(() => _isLoading = true);
+    if (!_formKey.currentState!.validate()) return;
 
-      final newFood = FoodItem(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        name: _nameController.text.trim(),
-        calories: int.parse(_caloriesController.text.trim()),
-        proteinGrams: double.parse(_proteinController.text.trim()),
-        carbsGrams: double.parse(_carbsController.text.trim()),
-        fatsGrams: double.parse(_fatsController.text.trim()),
-        servingSize: _servingController.text.trim(),
-        mealType: _selectedMeal,
-        imageUrl:
-            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?q=80&w=400&auto=format&fit=crop',
-      );
+    final calories = int.tryParse(_caloriesController.text.trim());
+    final protein = double.tryParse(_proteinController.text.trim());
+    final carbs = double.tryParse(_carbsController.text.trim());
+    final fats = double.tryParse(_fatsController.text.trim());
+    if (calories == null || protein == null || carbs == null || fats == null) {
+      setState(() => _error = 'Enter valid nutrition amounts.');
+      return;
+    }
 
-      final repo = ref.read(nutritionRepositoryProvider);
-      await repo.addFoodItem(newFood);
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    final newFood = FoodItem(
+      id: '',
+      name: _nameController.text.trim(),
+      calories: calories,
+      proteinGrams: protein,
+      carbsGrams: carbs,
+      fatsGrams: fats,
+      servingSize: _servingController.text.trim(),
+      mealType: _selectedMeal,
+    );
+
+    try {
+      await ref.read(nutritionRepositoryProvider).addFoodItem(newFood);
       ref.invalidate(todayFoodsProvider);
-
       if (mounted) {
-        setState(() => _isLoading = false);
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${newFood.name} added to ${_selectedMeal.name}!')),
+          SnackBar(
+            content: Text('${newFood.name} added to ${_selectedMeal.name}!'),
+          ),
         );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _error =
+              'Food could not be saved. Check your connection and try again.';
+        });
       }
     }
   }
@@ -89,7 +108,10 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
               children: [
                 Text('Log Your Meal 🥑', style: AppTextStyles.titleLarge()),
                 const SizedBox(height: 6),
-                Text('Enter nutrition details to keep your macros on target', style: AppTextStyles.bodyMedium()),
+                Text(
+                  'Enter nutrition details to keep your macros on target',
+                  style: AppTextStyles.bodyMedium(),
+                ),
                 const SizedBox(height: 20),
 
                 CustomTextField(
@@ -97,7 +119,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                   label: 'Food Name',
                   hintText: 'e.g. Salmon Fillet',
                   prefixIcon: Icons.fastfood_outlined,
-                  validator: (v) => v == null || v.isEmpty ? 'Enter food name' : null,
+                  validator: (v) =>
+                      v == null || v.isEmpty ? 'Enter food name' : null,
                 ),
                 const SizedBox(height: 16),
 
@@ -113,17 +136,23 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                           margin: const EdgeInsets.only(right: 6),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primary : AppColors.darkSurface,
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.darkSurface,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: isSelected ? AppColors.primary : AppColors.darkBorder,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.darkBorder,
                             ),
                           ),
                           child: Text(
                             type.name.toUpperCase(),
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: isSelected ? Colors.white : AppColors.textSecondaryDark,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppColors.textSecondaryDark,
                               fontWeight: FontWeight.bold,
                               fontSize: 10,
                             ),
@@ -144,7 +173,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                         hintText: '350',
                         prefixIcon: Icons.local_fire_department_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Required' : null,
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -169,7 +199,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                         hintText: '25',
                         prefixIcon: Icons.fitness_center_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Required' : null,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -180,7 +211,8 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                         hintText: '30',
                         prefixIcon: Icons.grain_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Required' : null,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -191,17 +223,22 @@ class _AddFoodScreenState extends ConsumerState<AddFoodScreen> {
                         hintText: '10',
                         prefixIcon: Icons.opacity_outlined,
                         keyboardType: TextInputType.number,
-                        validator: (v) => v == null || v.isEmpty ? 'Required' : null,
+                        validator: (v) =>
+                            v == null || v.isEmpty ? 'Required' : null,
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 28),
 
+                if (_error != null) ...[
+                  Text(_error!, style: const TextStyle(color: AppColors.error)),
+                  const SizedBox(height: 12),
+                ],
                 PrimaryButton(
                   text: 'Save Food Item',
                   isLoading: _isLoading,
-                  onPressed: _submitFood,
+                  onPressed: _isLoading ? null : _submitFood,
                 ),
               ],
             ),

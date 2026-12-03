@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/network/api_endpoints.dart';
 import '../../../../core/storage/local_storage_service.dart';
+import '../../../nutrition/data/repositories/nutrition_repository.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
 import '../../domain/models/user_model.dart';
 
 class EmailConfirmationPendingException implements Exception {}
@@ -12,6 +14,7 @@ abstract class AuthRepository {
   Future<UserModel> getCurrentUser();
   Future<UserModel> login(String email, String password);
   Future<UserModel> register(String name, String email, String password);
+  Future<void> recoverPassword(String email);
   Future<void> logout();
 }
 
@@ -29,20 +32,20 @@ class ApiAuthRepository implements AuthRepository {
       id: id,
       name: displayName,
       email: email,
-      avatarUrl: AppConstants.defaultAvatarUrl,
+      avatarUrl: '',
       currentWeightKg: 0,
       targetWeightKg: 0,
       heightCm: 0,
-      dailyCalorieTarget: 2000,
+      dailyCalorieTarget: 0,
       consumedCalories: 0,
-      proteinTargetGrams: 120,
+      proteinTargetGrams: 0,
       consumedProteinGrams: 0,
-      carbsTargetGrams: 220,
+      carbsTargetGrams: 0,
       consumedCarbsGrams: 0,
-      fatsTargetGrams: 65,
+      fatsTargetGrams: 0,
       consumedFatsGrams: 0,
       waterIntakeLiters: 0,
-      waterTargetLiters: 2.5,
+      waterTargetLiters: 0,
     );
   }
 
@@ -89,27 +92,22 @@ class ApiAuthRepository implements AuthRepository {
 
   @override
   Future<UserModel> getCurrentUser() async {
-    final response = await _apiClient.dio.get<Map<String, dynamic>>('auth/me');
+    final response = await _apiClient.dio.get<Map<String, dynamic>>(
+      ApiEndpoints.authMe,
+    );
     final userId = response.data?['user_id'] as String?;
     final email = await _storage.getUserEmail();
     final name = await _storage.getUserName();
     if (userId == null || email == null) {
       throw const FormatException('Unable to restore the signed-in user');
     }
-    await _storage.saveAuthSession(
-      accessToken: (await _storage.getAuthToken())!,
-      refreshToken: await _storage.getRefreshToken(),
-      userId: userId,
-      email: email,
-      fullName: name ?? email.split('@').first,
-    );
     return _user(id: userId, email: email, name: name);
   }
 
   @override
   Future<UserModel> login(String email, String password) async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>(
-      'auth/login',
+      ApiEndpoints.login,
       data: {'email': email, 'password': password},
     );
     return _saveSession(response.data ?? <String, dynamic>{});
@@ -118,7 +116,7 @@ class ApiAuthRepository implements AuthRepository {
   @override
   Future<UserModel> register(String name, String email, String password) async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>(
-      'auth/signup',
+      ApiEndpoints.signup,
       data: {'full_name': name, 'email': email, 'password': password},
     );
     return _saveSession(
@@ -128,18 +126,16 @@ class ApiAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> recoverPassword(String email) async {
+    await _apiClient.dio.post<Map<String, dynamic>>(
+      ApiEndpoints.recover,
+      data: {'email': email},
+    );
+  }
+
+  @override
   Future<void> logout() => _storage.deleteAuthSession();
 }
-
-final localStorageServiceProvider = Provider<LocalStorageService>((ref) {
-  throw StateError(
-    'LocalStorageService must be initialized before the app starts',
-  );
-});
-
-final apiClientProvider = Provider<ApiClient>((ref) {
-  return ApiClient(storage: ref.watch(localStorageServiceProvider));
-});
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return ApiAuthRepository(
@@ -149,6 +145,44 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 });
 
 final currentUserProvider = FutureProvider<UserModel>((ref) async {
-  final repository = ref.watch(authRepositoryProvider);
-  return repository.getCurrentUser();
+  final authRepository = ref.watch(authRepositoryProvider);
+  final user = await authRepository.getCurrentUser();
+  final profileRepository = ref.watch(profileRepositoryProvider);
+  final nutritionRepository = ref.watch(nutritionRepositoryProvider);
+  final profile = await profileRepository.getProfile();
+  final waterLog = await profileRepository.getWaterIntake();
+  final foods = await nutritionRepository.getTodayFoods();
+  final plans = await nutritionRepository.getNutritionPlans();
+  final plan = plans.isEmpty ? null : plans.first;
+
+  return UserModel(
+    id: user.id,
+    name: profile.fullName?.trim().isNotEmpty == true
+        ? profile.fullName!.trim()
+        : user.name,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+    currentWeightKg: profile.currentWeightKg ?? 0,
+    targetWeightKg: profile.targetWeightKg ?? 0,
+    heightCm: profile.heightCm ?? 0,
+    dailyCalorieTarget: plan?.calories ?? 0,
+    consumedCalories: foods.fold(0, (total, food) => total + food.calories),
+    proteinTargetGrams: plan?.protein.round() ?? 0,
+    consumedProteinGrams: foods.fold(
+      0,
+      (total, food) => total + food.proteinGrams.round(),
+    ),
+    carbsTargetGrams: plan?.carbohydrates.round() ?? 0,
+    consumedCarbsGrams: foods.fold(
+      0,
+      (total, food) => total + food.carbsGrams.round(),
+    ),
+    fatsTargetGrams: plan?.fats.round() ?? 0,
+    consumedFatsGrams: foods.fold(
+      0,
+      (total, food) => total + food.fatsGrams.round(),
+    ),
+    waterIntakeLiters: waterLog.liters,
+    waterTargetLiters: 0,
+  );
 });

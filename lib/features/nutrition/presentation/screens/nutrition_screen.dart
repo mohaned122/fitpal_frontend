@@ -8,6 +8,7 @@ import '../../domain/models/food_item.dart';
 import '../widgets/food_details_dialog.dart';
 import '../widgets/food_item_tile.dart';
 import 'add_food_screen.dart';
+import 'generate_nutrition_screen.dart';
 
 class NutritionScreen extends ConsumerStatefulWidget {
   const NutritionScreen({super.key});
@@ -22,13 +23,34 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
   @override
   Widget build(BuildContext context) {
     final foodsAsync = ref.watch(todayFoodsProvider);
+    final plansAsync = ref.watch(nutritionPlansProvider);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nutrition Log'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline_rounded, color: AppColors.primary, size: 28),
+            icon: const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.accentPurple,
+            ),
+            tooltip: 'Generate AI Meal Plan',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const GenerateNutritionScreen(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(
+              Icons.add_circle_outline_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
+            tooltip: 'Log Food',
             onPressed: () {
               Navigator.push(
                 context,
@@ -45,10 +67,23 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                 ? foods
                 : foods.where((f) => f.mealType == _selectedCategory).toList();
 
-            final totalCalories = foods.fold<int>(0, (sum, f) => sum + f.calories);
-            final totalProtein = foods.fold<double>(0, (sum, f) => sum + f.proteinGrams);
-            final totalCarbs = foods.fold<double>(0, (sum, f) => sum + f.carbsGrams);
-            final totalFats = foods.fold<double>(0, (sum, f) => sum + f.fatsGrams);
+            final totalCalories = foods.fold<int>(
+              0,
+              (sum, f) => sum + f.calories,
+            );
+            final totalProtein = foods.fold<double>(
+              0,
+              (sum, f) => sum + f.proteinGrams,
+            );
+            final totalCarbs = foods.fold<double>(
+              0,
+              (sum, f) => sum + f.carbsGrams,
+            );
+            final totalFats = foods.fold<double>(
+              0,
+              (sum, f) => sum + f.fatsGrams,
+            );
+            final latestPlan = plansAsync.asData?.value.firstOrNull;
 
             return SingleChildScrollView(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
@@ -69,9 +104,14 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text('Today\'s Totals', style: AppTextStyles.titleMedium()),
                             Text(
-                              '$totalCalories / 2,200 kcal',
+                              'Today\'s Totals',
+                              style: AppTextStyles.titleMedium(),
+                            ),
+                            Text(
+                              latestPlan == null
+                                  ? '$totalCalories kcal'
+                                  : '$totalCalories / ${latestPlan.calories} kcal',
                               style: const TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -84,15 +124,43 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceAround,
                           children: [
-                            _buildMacroStat('Protein', '${totalProtein.toStringAsFixed(0)}g', AppColors.protein),
-                            _buildMacroStat('Carbs', '${totalCarbs.toStringAsFixed(0)}g', AppColors.carbs),
-                            _buildMacroStat('Fats', '${totalFats.toStringAsFixed(0)}g', AppColors.fats),
+                            _buildMacroStat(
+                              'Protein',
+                              '${totalProtein.toStringAsFixed(0)}g',
+                              AppColors.protein,
+                            ),
+                            _buildMacroStat(
+                              'Carbs',
+                              '${totalCarbs.toStringAsFixed(0)}g',
+                              AppColors.carbs,
+                            ),
+                            _buildMacroStat(
+                              'Fats',
+                              '${totalFats.toStringAsFixed(0)}g',
+                              AppColors.fats,
+                            ),
                           ],
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 20),
+
+                  plansAsync.when(
+                    data: (plans) {
+                      if (plans.isEmpty) return const SizedBox.shrink();
+                      final plan = plans.first;
+                      return _buildPlanCard(plan);
+                    },
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, stack) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        'Meal plans could not be loaded.',
+                        style: TextStyle(color: AppColors.error),
+                      ),
+                    ),
+                  ),
 
                   // Category Filter Chips
                   SingleChildScrollView(
@@ -101,7 +169,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                       children: [
                         _buildFilterChip(null, 'All Meals'),
                         ...MealType.values.map(
-                          (type) => _buildFilterChip(type, type.name.toUpperCase()),
+                          (type) =>
+                              _buildFilterChip(type, type.name.toUpperCase()),
                         ),
                       ],
                     ),
@@ -111,16 +180,28 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Logged Foods (${filteredFoods.length})', style: AppTextStyles.titleMedium()),
+                      Text(
+                        'Logged Foods (${filteredFoods.length})',
+                        style: AppTextStyles.titleMedium(),
+                      ),
                       TextButton.icon(
                         onPressed: () {
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const AddFoodScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const AddFoodScreen(),
+                            ),
                           );
                         },
-                        icon: const Icon(Icons.add, size: 18, color: AppColors.primary),
-                        label: const Text('Add Meal', style: TextStyle(color: AppColors.primary)),
+                        icon: const Icon(
+                          Icons.add,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Add Meal',
+                          style: TextStyle(color: AppColors.primary),
+                        ),
                       ),
                     ],
                   ),
@@ -132,7 +213,11 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
                       alignment: Alignment.center,
                       child: Column(
                         children: [
-                          const Icon(Icons.no_meals_outlined, size: 48, color: AppColors.textMutedDark),
+                          const Icon(
+                            Icons.no_meals_outlined,
+                            size: 48,
+                            color: AppColors.textMutedDark,
+                          ),
                           const SizedBox(height: 12),
                           Text(
                             'No foods logged for this category',
@@ -166,9 +251,8 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
           loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
-          error: (err, stack) => Center(
-            child: Text('Error loading foods: $err'),
-          ),
+          error: (err, stack) =>
+              Center(child: Text('Error loading foods: $err')),
         ),
       ),
     );
@@ -219,6 +303,50 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
             fontSize: 12,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildPlanCard(NutritionPlan plan) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 20),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.darkSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.darkBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Your latest meal plan', style: AppTextStyles.titleMedium()),
+          const SizedBox(height: 6),
+          Text(
+            '${plan.calories} kcal · ${plan.protein.round()}g protein · '
+            '${plan.carbohydrates.round()}g carbs · ${plan.fats.round()}g fats',
+            style: AppTextStyles.bodyMedium(),
+          ),
+          if (plan.meals.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            ...plan.meals.map(
+              (meal) => Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(meal, style: AppTextStyles.bodyMedium()),
+              ),
+            ),
+          ],
+          if (plan.disclaimer.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              plan.disclaimer,
+              style: const TextStyle(
+                color: AppColors.textMutedDark,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

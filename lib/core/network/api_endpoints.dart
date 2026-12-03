@@ -1,29 +1,36 @@
 class ApiEndpoints {
+  // System Endpoints
+  static const String root = '/';
+  static const String health = '/health';
+  static const String apiVersion = '/api/v1/';
+
   // Auth Endpoints
-  static const String login = '/auth/login';
-  static const String register = '/auth/register';
-  static const String forgotPassword = '/auth/forgot-password';
-  static const String userProfile = '/auth/me';
+  static const String signup = 'auth/signup';
+  static const String login = 'auth/login';
+  static const String refresh = 'auth/refresh';
+  static const String recover = 'auth/recover';
+  static const String authMe = 'auth/me';
 
-  // Dashboard & User Metrics
-  static const String userMetrics = '/user/metrics';
-
-  // Nutrition Endpoints
-  static const String nutritionSummary = '/nutrition/summary';
-  static const String foodSearch = '/nutrition/foods/search';
-  static const String logFood = '/nutrition/logs';
+  // Profile Endpoints
+  static const String profileMe = 'profile/me';
+  static const String profileProgress = 'profile/me/progress';
+  static const String weightHistory = 'profile/me/weight-history';
+  static const String water = 'profile/me/water';
 
   // Workouts Endpoints
-  static const String workoutPlans = '/workouts/plans';
-  static const String exerciseCatalog = '/workouts/exercises';
-  static const String logWorkout = '/workouts/logs';
+  static const String workouts = 'workouts';
+  static const String workoutsGenerate = 'workouts/generate';
+  static String workoutDetail(String workoutId) => 'workouts/$workoutId';
+  static String workoutComplete(String workoutId) => 'workouts/$workoutId/complete';
 
-  // Progress Endpoints
-  static const String weightHistory = '/progress/weight';
-  static const String workoutHistory = '/progress/workouts';
-  static const String calorieHistory = '/progress/calories';
+  // Nutrition Endpoints
+  static const String nutrition = 'nutrition';
+  static const String nutritionGenerate = 'nutrition/generate';
+  static const String nutritionLogs = 'nutrition/logs';
 
-  // AI Coach Endpoints
-  static const String aiChat = '/ai-coach/chat';
-  static const String aiRecommendations = '/ai-coach/recommendations';
+  // Admin Documents Endpoint
+  static const String adminDocuments = 'admin/documents';
+
+  // Fitness Chat Endpoint
+  static const String chat = 'chat';
 }

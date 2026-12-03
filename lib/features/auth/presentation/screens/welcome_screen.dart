@@ -1,19 +1,17 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/widgets/primary_button.dart';
-import '../controllers/auth_controller.dart';
 
-class WelcomeScreen extends ConsumerWidget {
+class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     return Scaffold(
       body: Stack(
         children: [
@@ -23,8 +21,10 @@ class WelcomeScreen extends ConsumerWidget {
               imageUrl:
                   'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?q=80&w=1000&auto=format&fit=crop',
               fit: BoxFit.cover,
-              placeholder: (context, url) => Container(color: AppColors.darkBackground),
-              errorWidget: (context, url, error) => Container(color: AppColors.darkBackground),
+              placeholder: (context, url) =>
+                  Container(color: AppColors.darkBackground),
+              errorWidget: (context, url, error) =>
+                  Container(color: AppColors.darkBackground),
             ),
           ),
 
@@ -55,11 +55,16 @@ class WelcomeScreen extends ConsumerWidget {
                 children: [
                   // App Badge
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.primary.withValues(alpha: 0.4)),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.4),
+                      ),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -124,32 +129,19 @@ class WelcomeScreen extends ConsumerWidget {
                       onPressed: () => context.push('/login'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textPrimaryDark,
-                        side: const BorderSide(color: AppColors.darkBorder, width: 1.5),
+                        side: const BorderSide(
+                          color: AppColors.darkBorder,
+                          width: 1.5,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                       child: const Text(
                         'I already have an account',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-
-                  // Skip / Guest link
-                  Center(
-                    child: TextButton(
-                      onPressed: () {
-                        ref.read(authControllerProvider.notifier).skipAsGuest();
-                        context.go('/dashboard');
-                      },
-                      child: const Text(
-                        'Continue as Guest →',
                         style: TextStyle(
-                          color: AppColors.textSecondaryDark,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),

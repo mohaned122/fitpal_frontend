@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
@@ -26,68 +25,29 @@ class TodaysWorkoutCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            children: [
-              CachedNetworkImage(
-                imageUrl: workoutPlan.coverImageUrl,
-                height: 140,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  height: 140,
-                  color: AppColors.darkSurfaceVariant,
-                ),
-                errorWidget: (context, url, error) => Container(
-                  height: 140,
-                  color: AppColors.darkSurfaceVariant,
-                  child: const Icon(Icons.fitness_center, size: 40, color: AppColors.textMutedDark),
-                ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: AppColors.darkSurfaceVariant,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(20),
               ),
-              Container(
-                height: 140,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Colors.transparent,
-                      AppColors.darkSurface.withValues(alpha: 0.95),
-                    ],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 12,
-                left: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  workoutPlan.difficulty,
+                  style: const TextStyle(
                     color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    workoutPlan.category.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
-                      letterSpacing: 0.5,
-                    ),
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-              Positioned(
-                bottom: 12,
-                left: 16,
-                right: 16,
-                child: Text(
-                  workoutPlan.title,
-                  style: AppTextStyles.titleLarge(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(workoutPlan.title, style: AppTextStyles.titleLarge()),
+              ],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(16),
@@ -99,10 +59,6 @@ class TodaysWorkoutCard extends StatelessWidget {
                     _buildFeatureInfo(
                       Icons.timer_outlined,
                       '${workoutPlan.durationMinutes} mins',
-                    ),
-                    _buildFeatureInfo(
-                      Icons.local_fire_department_outlined,
-                      '${workoutPlan.totalCaloriesBurned} kcal',
                     ),
                     _buildFeatureInfo(
                       Icons.format_list_bulleted_rounded,

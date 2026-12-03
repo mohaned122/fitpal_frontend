@@ -161,27 +161,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Quick Demo Login Shortcut
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: OutlinedButton.icon(
-                    onPressed: _handleLogin,
-                    icon: const Icon(
-                      Icons.flash_on_rounded,
-                      color: AppColors.secondary,
-                      size: 18,
-                    ),
-                    label: const Text('Quick Demo Login'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimaryDark,
-                      side: const BorderSide(color: AppColors.darkBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                  ),
-                ),
                 const SizedBox(height: 32),
 
                 // Register Link

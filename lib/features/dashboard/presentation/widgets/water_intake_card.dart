@@ -1,25 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
 
-class WaterIntakeCard extends StatefulWidget {
+class WaterIntakeCard extends ConsumerStatefulWidget {
   final double currentWaterLiters;
-  final double targetWaterLiters;
+  final double? targetWaterLiters;
   final ValueChanged<double>? onWaterAdded;
 
   const WaterIntakeCard({
     super.key,
     required this.currentWaterLiters,
-    required this.targetWaterLiters,
+    this.targetWaterLiters,
     this.onWaterAdded,
   });
 
   @override
-  State<WaterIntakeCard> createState() => _WaterIntakeCardState();
+  ConsumerState<WaterIntakeCard> createState() => _WaterIntakeCardState();
 }
 
-class _WaterIntakeCardState extends State<WaterIntakeCard> {
+class _WaterIntakeCardState extends ConsumerState<WaterIntakeCard> {
   late double _water;
+  bool _isAdding = false;
 
   @override
   void initState() {
@@ -27,18 +31,42 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
     _water = widget.currentWaterLiters;
   }
 
-  void _addCup() {
-    setState(() {
-      _water = (_water + 0.25).clamp(0.0, widget.targetWaterLiters + 1.0);
-    });
-    if (widget.onWaterAdded != null) {
-      widget.onWaterAdded!(_water);
+  @override
+  void didUpdateWidget(covariant WaterIntakeCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentWaterLiters != widget.currentWaterLiters) {
+      _water = widget.currentWaterLiters;
+    }
+  }
+
+  Future<void> _addCup() async {
+    setState(() => _isAdding = true);
+    try {
+      final updated = await ref
+          .read(profileRepositoryProvider)
+          .recordWaterIntake(0.25);
+      if (!mounted) return;
+      setState(() {
+        _water = updated.liters;
+        _isAdding = false;
+      });
+      ref.invalidate(waterIntakeProvider);
+      widget.onWaterAdded?.call(_water);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isAdding = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Water intake could not be saved.')),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final ratio = (_water / widget.targetWaterLiters).clamp(0.0, 1.0);
+    final target = widget.targetWaterLiters;
+    final ratio = target != null && target > 0
+        ? (_water / target).clamp(0.0, 1.0)
+        : null;
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -69,9 +97,11 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Water Hydration', style: AppTextStyles.titleMedium()),
+                    Text('Water today', style: AppTextStyles.titleMedium()),
                     Text(
-                      '${_water.toStringAsFixed(1)} / ${widget.targetWaterLiters.toStringAsFixed(1)} L',
+                      target != null && target > 0
+                          ? '${_water.toStringAsFixed(1)} / ${target.toStringAsFixed(1)} L'
+                          : '${_water.toStringAsFixed(2)} L',
                       style: const TextStyle(
                         color: AppColors.water,
                         fontWeight: FontWeight.bold,
@@ -80,22 +110,26 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: ratio,
-                    minHeight: 8,
-                    backgroundColor: AppColors.darkSurfaceVariant,
-                    valueColor: const AlwaysStoppedAnimation<Color>(AppColors.water),
+                if (ratio != null) ...[
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: ratio,
+                      minHeight: 8,
+                      backgroundColor: AppColors.darkSurfaceVariant,
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.water,
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 12),
           IconButton(
-            onPressed: _addCup,
+            onPressed: _isAdding ? null : _addCup,
             style: IconButton.styleFrom(
               backgroundColor: AppColors.water.withValues(alpha: 0.2),
               foregroundColor: AppColors.water,
@@ -103,7 +137,13 @@ class _WaterIntakeCardState extends State<WaterIntakeCard> {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            icon: const Icon(Icons.add, size: 20),
+            icon: _isAdding
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.add, size: 20),
             tooltip: 'Add 250ml',
           ),
         ],

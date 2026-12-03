@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/router.dart';
 import 'core/config/app_config.dart';
+import 'core/network/api_client.dart';
 import 'core/storage/local_storage_service.dart';
-import 'features/auth/data/repositories/auth_repository.dart';
 import 'features/auth/presentation/controllers/auth_controller.dart';
 
 Future<void> main() async {
@@ -24,7 +24,8 @@ Future<void> main() async {
   );
 
   await container.read(authControllerProvider.notifier).restoreSession();
-  if (container.read(authControllerProvider).isAuthenticated) {
+  final authState = container.read(authControllerProvider);
+  if (authState.isAuthenticated) {
     appRouter.go('/dashboard');
   }
 

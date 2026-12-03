@@ -1,84 +1,57 @@
-enum ExerciseDifficulty { beginner, intermediate, advanced }
-
 class Exercise {
-  final String id;
   final String name;
-  final String muscleGroup;
-  final ExerciseDifficulty difficulty;
-  final String equipment;
   final int sets;
-  final int repetitions;
-  final int durationMinutes;
-  final int estimatedCaloriesBurned;
-  final String imageUrl;
-  final String description;
+  final String repetitions;
+  final int restSeconds;
+  final String instructions;
 
   const Exercise({
-    required this.id,
     required this.name,
-    required this.muscleGroup,
-    required this.difficulty,
-    required this.equipment,
     required this.sets,
     required this.repetitions,
-    required this.durationMinutes,
-    required this.estimatedCaloriesBurned,
-    required this.imageUrl,
-    required this.description,
+    required this.restSeconds,
+    required this.instructions,
   });
 
-  factory Exercise.fromJson(Map<String, dynamic> json) {
-    return Exercise(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      muscleGroup: json['muscleGroup'] as String,
-      difficulty: ExerciseDifficulty.values.firstWhere(
-        (e) => e.name == json['difficulty'],
-        orElse: () => ExerciseDifficulty.intermediate,
-      ),
-      equipment: json['equipment'] as String,
-      sets: json['sets'] as int,
-      repetitions: json['repetitions'] as int,
-      durationMinutes: json['durationMinutes'] as int,
-      estimatedCaloriesBurned: json['estimatedCaloriesBurned'] as int,
-      imageUrl: json['imageUrl'] as String,
-      description: json['description'] as String,
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'muscleGroup': muscleGroup,
-      'difficulty': difficulty.name,
-      'equipment': equipment,
-      'sets': sets,
-      'repetitions': repetitions,
-      'durationMinutes': durationMinutes,
-      'estimatedCaloriesBurned': estimatedCaloriesBurned,
-      'imageUrl': imageUrl,
-      'description': description,
-    };
-  }
+  factory Exercise.fromJson(Map<String, dynamic> json) => Exercise(
+    name: json['name'] as String,
+    sets: (json['sets'] as num).toInt(),
+    repetitions: '${json['repetitions']}',
+    restSeconds: (json['rest_seconds'] as num).toInt(),
+    instructions: json['instructions'] as String,
+  );
 }
 
 class WorkoutPlan {
   final String id;
   final String title;
-  final String category;
+  final String? description;
+  final String difficulty;
   final int durationMinutes;
-  final int totalCaloriesBurned;
   final List<Exercise> exercises;
-  final String coverImageUrl;
 
   const WorkoutPlan({
     required this.id,
     required this.title,
-    required this.category,
+    required this.description,
+    required this.difficulty,
     required this.durationMinutes,
-    required this.totalCaloriesBurned,
     required this.exercises,
-    required this.coverImageUrl,
   });
+
+  factory WorkoutPlan.fromJson(Map<String, dynamic> json) {
+    final workoutData = json['workout_data'] as Map<String, dynamic>? ?? {};
+    final rawExercises = workoutData['exercises'] as List<dynamic>? ?? const [];
+    return WorkoutPlan(
+      id: json['id'] as String,
+      title: json['title'] as String,
+      description: json['description'] as String?,
+      difficulty: json['difficulty'] as String,
+      durationMinutes: (json['duration_minutes'] as num).toInt(),
+      exercises: rawExercises
+          .whereType<Map<String, dynamic>>()
+          .map(Exercise.fromJson)
+          .toList(),
+    );
+  }
 }

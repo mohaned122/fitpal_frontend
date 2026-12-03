@@ -20,9 +20,9 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
   bool _isLoading = false;
 
   final List<String> _suggestedPrompts = [
-    'How to reach 150g protein today?',
-    'Form tips for Barbell Bench Press',
-    'Am I on track for 70kg weight target?',
+    'How can I meet my daily protein needs?',
+    'What helps recovery after strength training?',
+    'Suggest a balanced workout for my goals.',
   ];
 
   @override
@@ -72,7 +72,17 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
     _scrollToBottom();
 
     final repo = ref.read(aiCoachRepositoryProvider);
-    final aiReply = await repo.sendMessage(text);
+    late final ChatMessage aiReply;
+    try {
+      aiReply = await repo.sendMessage(text);
+    } on AiCoachException catch (error) {
+      aiReply = ChatMessage(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        content: error.message,
+        sender: MessageSender.ai,
+        timestamp: DateTime.now(),
+      );
+    }
 
     if (mounted) {
       setState(() {
@@ -101,7 +111,11 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       appBar: AppBar(
         title: const Row(
           children: [
-            Icon(Icons.auto_awesome_rounded, color: AppColors.accentPurple, size: 22),
+            Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.accentPurple,
+              size: 22,
+            ),
             SizedBox(width: 8),
             Text('FitPal AI Coach'),
           ],
@@ -122,15 +136,26 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       onTap: () => _sendMessage(prompt),
                       child: Container(
                         margin: const EdgeInsets.only(right: 8),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.darkSurface,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.accentPurple.withValues(alpha: 0.4)),
+                          border: Border.all(
+                            color: AppColors.accentPurple.withValues(
+                              alpha: 0.4,
+                            ),
+                          ),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.bolt, color: AppColors.accentPurple, size: 14),
+                            const Icon(
+                              Icons.bolt,
+                              color: AppColors.accentPurple,
+                              size: 14,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               prompt,
@@ -159,22 +184,31 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                   final isUser = message.sender == MessageSender.user;
 
                   return Align(
-                    alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                    alignment: isUser
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       constraints: BoxConstraints(
                         maxWidth: MediaQuery.of(context).size.width * 0.78,
                       ),
                       decoration: BoxDecoration(
-                        color: isUser ? AppColors.primary : AppColors.darkSurface,
+                        color: isUser
+                            ? AppColors.primary
+                            : AppColors.darkSurface,
                         borderRadius: BorderRadius.only(
                           topLeft: const Radius.circular(16),
                           topRight: const Radius.circular(16),
                           bottomLeft: Radius.circular(isUser ? 16 : 4),
                           bottomRight: Radius.circular(isUser ? 4 : 16),
                         ),
-                        border: isUser ? null : Border.all(color: AppColors.darkBorder),
+                        border: isUser
+                            ? null
+                            : Border.all(color: AppColors.darkBorder),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,7 +217,11 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                             const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.auto_awesome, color: AppColors.accentPurple, size: 14),
+                                Icon(
+                                  Icons.auto_awesome,
+                                  color: AppColors.accentPurple,
+                                  size: 14,
+                                ),
                                 SizedBox(width: 6),
                                 Text(
                                   'FitPal AI',
@@ -200,11 +238,39 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                           Text(
                             message.content,
                             style: TextStyle(
-                              color: isUser ? Colors.white : AppColors.textPrimaryDark,
+                              color: isUser
+                                  ? Colors.white
+                                  : AppColors.textPrimaryDark,
                               fontSize: 14,
                               height: 1.4,
                             ),
                           ),
+                          if (!isUser && message.hasSourceMetadata) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              message.sources.isEmpty
+                                  ? 'No knowledge-base sources were retrieved; profile context is used only when relevant.'
+                                  : 'Knowledge sources',
+                              style: const TextStyle(
+                                color: AppColors.textMutedDark,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            ...message.sources.map(
+                              (source) => Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: Text(
+                                  '${source.source}'
+                                  '${source.page == null ? '' : ' · page ${source.page}'}',
+                                  style: const TextStyle(
+                                    color: AppColors.accentPurple,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -216,7 +282,10 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
             // Typing Indicator
             if (_isLoading) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 6,
+                ),
                 child: Row(
                   children: [
                     const SizedBox(
@@ -224,13 +293,17 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentPurple),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.accentPurple,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 10),
                     Text(
                       'AI Coach is thinking...',
-                      style: AppTextStyles.labelMedium().copyWith(color: AppColors.accentPurple),
+                      style: AppTextStyles.labelMedium().copyWith(
+                        color: AppColors.accentPurple,
+                      ),
                     ),
                   ],
                 ),
@@ -252,7 +325,10 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       style: const TextStyle(color: AppColors.textPrimaryDark),
                       decoration: const InputDecoration(
                         hintText: 'Ask your AI fitness coach...',
-                        hintStyle: TextStyle(color: AppColors.textMutedDark, fontSize: 14),
+                        hintStyle: TextStyle(
+                          color: AppColors.textMutedDark,
+                          fontSize: 14,
+                        ),
                         border: InputBorder.none,
                       ),
                       onSubmitted: (_) => _sendMessage(),

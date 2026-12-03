@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../auth/data/repositories/auth_repository.dart';
+import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../progress/data/repositories/progress_repository.dart';
 import '../../../workouts/data/repositories/workout_repository.dart';
 import '../widgets/calorie_macro_card.dart';
@@ -14,11 +15,58 @@ import '../widgets/water_intake_card.dart';
 import '../widgets/weekly_activity_chart.dart';
 import '../widgets/weight_goal_card.dart';
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  bool _profilePromptScheduled = false;
+
+  void _scheduleProfilePrompt() {
+    if (_profilePromptScheduled) return;
+    _profilePromptScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: const Icon(
+            Icons.person_add_alt_1_rounded,
+            color: AppColors.primary,
+            size: 34,
+          ),
+          title: const Text('Complete your fitness profile'),
+          content: const Text(
+            'Add your goals and preferences to get workouts and coaching tailored to you.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.pop(dialogContext);
+                context.push('/onboarding?edit=true');
+              },
+              child: const Text('Complete profile'),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = this.ref;
+    final authState = ref.watch(authControllerProvider);
+    if (authState.onboardingComplete == false) {
+      _scheduleProfilePrompt();
+    }
     final userAsync = ref.watch(currentUserProvider);
     final workoutAsync = ref.watch(todayWorkoutProvider);
     final weeklyActivityAsync = ref.watch(weeklyActivityProvider);
@@ -42,32 +90,32 @@ class DashboardScreen extends ConsumerWidget {
                 userAsync.when(
                   data: (user) => GreetingHeader(
                     userName: user.name,
-                    avatarUrl: user.avatarUrl,
-                    onNotificationTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('No new notifications')),
-                      );
-                    },
+                    onProfileTap: () => context.push('/profile'),
                   ),
                   loading: () => const SizedBox(
                     height: 50,
                     child: Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                   error: (err, stack) => Text(
-                    'Welcome back!',
-                    style: AppTextStyles.titleLarge(),
+                    'Your dashboard could not be loaded.',
+                    style: AppTextStyles.bodyMedium(),
                   ),
                 ),
                 const SizedBox(height: 20),
 
                 // 2. Weight Goal Card
                 userAsync.when(
-                  data: (user) => WeightGoalCard(
-                    currentWeight: user.currentWeightKg,
-                    targetWeight: user.targetWeightKg,
-                  ),
+                  data: (user) =>
+                      user.currentWeightKg > 0 && user.targetWeightKg > 0
+                      ? WeightGoalCard(
+                          currentWeight: user.currentWeightKg,
+                          targetWeight: user.targetWeightKg,
+                        )
+                      : const SizedBox.shrink(),
                   loading: () => const SizedBox.shrink(),
                   error: (err, stack) => const SizedBox.shrink(),
                 ),
@@ -134,7 +182,9 @@ class DashboardScreen extends ConsumerWidget {
                     onWaterAdded: (newVolume) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('Updated water intake: ${newVolume.toStringAsFixed(2)}L'),
+                          content: Text(
+                            'Updated water intake: ${newVolume.toStringAsFixed(2)}L',
+                          ),
                           duration: const Duration(seconds: 1),
                         ),
                       );
@@ -149,10 +199,35 @@ class DashboardScreen extends ConsumerWidget {
                 Text("Today's Plan", style: AppTextStyles.titleMedium()),
                 const SizedBox(height: 12),
                 workoutAsync.when(
-                  data: (plan) => TodaysWorkoutCard(
-                    workoutPlan: plan,
-                    onStartWorkout: () => context.go('/workouts'),
-                  ),
+                  data: (plan) => plan == null
+                      ? Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(20),
+                          decoration: BoxDecoration(
+                            color: AppColors.darkSurface,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: AppColors.darkBorder),
+                          ),
+                          child: Column(
+                            children: [
+                              const Text(
+                                'No workout plan yet.',
+                                style: TextStyle(
+                                  color: AppColors.textSecondaryDark,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              TextButton(
+                                onPressed: () => context.go('/workouts'),
+                                child: const Text('Explore workouts'),
+                              ),
+                            ],
+                          ),
+                        )
+                      : TodaysWorkoutCard(
+                          workoutPlan: plan,
+                          onStartWorkout: () => context.go('/workouts'),
+                        ),
                   loading: () => Container(
                     height: 200,
                     decoration: BoxDecoration(
@@ -160,7 +235,9 @@ class DashboardScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                   error: (err, stack) => Text('Error loading workout: $err'),
@@ -169,9 +246,8 @@ class DashboardScreen extends ConsumerWidget {
 
                 // 7. Weekly Activity Summary
                 weeklyActivityAsync.when(
-                  data: (weeklySummary) => WeeklyActivityChart(
-                    weeklyData: weeklySummary,
-                  ),
+                  data: (weeklySummary) =>
+                      WeeklyActivityChart(weeklyData: weeklySummary),
                   loading: () => const SizedBox.shrink(),
                   error: (err, stack) => const SizedBox.shrink(),
                 ),

@@ -6,13 +6,17 @@ class AppConfig {
   }
 
   static String get apiBaseUrl =>
-      dotenv.env['API_BASE_URL'] ?? 'https://api.fitpal.app/v1';
+      dotenv.env['API_BASE_URL'] ?? 'https://api.fitpal.app/api/v1';
 
-  static String get aiApiUrl =>
-      dotenv.env['AI_API_URL'] ?? 'https://ai.fitpal.app/v1';
+  static String get aiApiUrl {
+    final configuredUrl = dotenv.env['AI_API_URL'];
+    if (configuredUrl != null && configuredUrl.trim().isNotEmpty) {
+      return configuredUrl.trim();
+    }
+    return '${apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/chat';
+  }
 
-  static String get environment =>
-      dotenv.env['APP_ENV'] ?? 'development';
+  static String get environment => dotenv.env['APP_ENV'] ?? 'development';
 
   static bool get isDevelopment => environment == 'development';
 }

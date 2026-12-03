@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -21,18 +20,20 @@ class FoodDetailsDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (foodItem.imageUrl != null) ...[
-              ClipRRect(
+            Container(
+              height: 100,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.darkBackground,
                 borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: foodItem.imageUrl!,
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
               ),
-              const SizedBox(height: 16),
-            ],
+              child: const Icon(
+                Icons.restaurant,
+                size: 40,
+                color: AppColors.textMutedDark,
+              ),
+            ),
+            const SizedBox(height: 16),
             Text(foodItem.name, style: AppTextStyles.titleLarge()),
             const SizedBox(height: 4),
             Text(
@@ -50,10 +51,26 @@ class FoodDetailsDialog extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _buildNutrientStat('Calories', '${foodItem.calories}', AppColors.calories),
-                  _buildNutrientStat('Protein', '${foodItem.proteinGrams}g', AppColors.protein),
-                  _buildNutrientStat('Carbs', '${foodItem.carbsGrams}g', AppColors.carbs),
-                  _buildNutrientStat('Fats', '${foodItem.fatsGrams}g', AppColors.fats),
+                  _buildNutrientStat(
+                    'Calories',
+                    '${foodItem.calories}',
+                    AppColors.calories,
+                  ),
+                  _buildNutrientStat(
+                    'Protein',
+                    '${foodItem.proteinGrams}g',
+                    AppColors.protein,
+                  ),
+                  _buildNutrientStat(
+                    'Carbs',
+                    '${foodItem.carbsGrams}g',
+                    AppColors.carbs,
+                  ),
+                  _buildNutrientStat(
+                    'Fats',
+                    '${foodItem.fatsGrams}g',
+                    AppColors.fats,
+                  ),
                 ],
               ),
             ),
@@ -65,7 +82,9 @@ class FoodDetailsDialog extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.darkSurfaceVariant,
                   foregroundColor: AppColors.textPrimaryDark,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: const Text('Close'),
               ),

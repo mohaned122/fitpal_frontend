@@ -14,11 +14,7 @@ class WeightGoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Assuming starting weight was 78.0 for progress calculation
-    const double startWeight = 78.0;
-    final double totalLossNeeded = startWeight - targetWeight;
-    final double currentLoss = startWeight - currentWeight;
-    final double progressRatio = (currentLoss / totalLossNeeded).clamp(0.0, 1.0);
+    final difference = (currentWeight - targetWeight).abs();
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -48,26 +44,8 @@ class WeightGoalCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text(
-                    'Weight Goal',
-                    style: AppTextStyles.titleMedium(),
-                  ),
+                  Text('Weight Goal', style: AppTextStyles.titleMedium()),
                 ],
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '${(progressRatio * 100).toStringAsFixed(0)}% Achieved',
-                  style: const TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
               ),
             ],
           ),
@@ -75,31 +53,23 @@ class WeightGoalCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _buildStatItem('Current Weight', '${currentWeight.toStringAsFixed(1)} kg'),
-              Container(
-                height: 30,
-                width: 1,
-                color: AppColors.darkBorder,
+              _buildStatItem(
+                'Current Weight',
+                '${currentWeight.toStringAsFixed(1)} kg',
               ),
-              _buildStatItem('Target Weight', '${targetWeight.toStringAsFixed(1)} kg'),
-              Container(
-                height: 30,
-                width: 1,
-                color: AppColors.darkBorder,
+              Container(height: 30, width: 1, color: AppColors.darkBorder),
+              _buildStatItem(
+                'Target Weight',
+                '${targetWeight.toStringAsFixed(1)} kg',
               ),
-              _buildStatItem('Remaining', '${(currentWeight - targetWeight).toStringAsFixed(1)} kg'),
+              Container(height: 30, width: 1, color: AppColors.darkBorder),
+              _buildStatItem(
+                'Difference',
+                '${difference.toStringAsFixed(1)} kg',
+              ),
             ],
           ),
           const SizedBox(height: 14),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: LinearProgressIndicator(
-              value: progressRatio,
-              minHeight: 8,
-              backgroundColor: AppColors.darkSurfaceVariant,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-            ),
-          ),
         ],
       ),
     );
@@ -109,10 +79,7 @@ class WeightGoalCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppTextStyles.labelMedium(),
-        ),
+        Text(label, style: AppTextStyles.labelMedium()),
         const SizedBox(height: 4),
         Text(
           value,

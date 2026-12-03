@@ -8,13 +8,20 @@ import '../../../progress/domain/models/progress_record.dart';
 class WeeklyActivityChart extends StatelessWidget {
   final List<WeeklyActivitySummary> weeklyData;
 
-  const WeeklyActivityChart({
-    super.key,
-    required this.weeklyData,
-  });
+  const WeeklyActivityChart({super.key, required this.weeklyData});
 
   @override
   Widget build(BuildContext context) {
+    if (weeklyData.isEmpty) {
+      return const Text(
+        'No workout activity recorded yet.',
+        style: TextStyle(color: AppColors.textSecondaryDark),
+      );
+    }
+    final maxMinutes = weeklyData
+        .map((item) => item.workoutMinutes)
+        .fold<int>(0, (max, minutes) => minutes > max ? minutes : max);
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -28,13 +35,14 @@ class WeeklyActivityChart extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Weekly Activity',
-                style: AppTextStyles.titleMedium(),
-              ),
+              Text('Weekly Activity', style: AppTextStyles.titleMedium()),
               const Row(
                 children: [
-                  Icon(Icons.flash_on_rounded, color: AppColors.secondary, size: 16),
+                  Icon(
+                    Icons.flash_on_rounded,
+                    color: AppColors.secondary,
+                    size: 16,
+                  ),
                   SizedBox(width: 4),
                   Text(
                     'Active Week',
@@ -54,14 +62,14 @@ class WeeklyActivityChart extends StatelessWidget {
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: 90,
+                maxY: (maxMinutes + 10).toDouble(),
                 barTouchData: BarTouchData(
                   touchTooltipData: BarTouchTooltipData(
                     getTooltipColor: (_) => AppColors.darkSurfaceVariant,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       final item = weeklyData[groupIndex];
                       return BarTooltipItem(
-                        '${item.workoutMinutes} mins\n${item.caloriesBurned} kcal',
+                        '${item.workoutMinutes} mins\n${item.workoutsCompleted} workouts',
                         const TextStyle(
                           color: AppColors.textPrimaryDark,
                           fontWeight: FontWeight.bold,
@@ -73,9 +81,15 @@ class WeeklyActivityChart extends StatelessWidget {
                 ),
                 titlesData: FlTitlesData(
                   show: true,
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  rightTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
+                  leftTitles: const AxisTitles(
+                    sideTitles: SideTitles(showTitles: false),
+                  ),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -110,7 +124,9 @@ class WeeklyActivityChart extends StatelessWidget {
                     barRods: [
                       BarChartRodData(
                         toY: item.workoutMinutes.toDouble(),
-                        color: isCurrentDay ? AppColors.primary : AppColors.primary.withValues(alpha: 0.35),
+                        color: isCurrentDay
+                            ? AppColors.primary
+                            : AppColors.primary.withValues(alpha: 0.35),
                         width: 14,
                         borderRadius: BorderRadius.circular(6),
                       ),

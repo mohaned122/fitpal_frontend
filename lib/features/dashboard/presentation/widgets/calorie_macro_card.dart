@@ -27,7 +27,9 @@ class CalorieMacroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final calorieRatio = (consumedCalories / targetCalories).clamp(0.0, 1.0);
+    final calorieRatio = targetCalories > 0
+        ? (consumedCalories / targetCalories).clamp(0.0, 1.0)
+        : 0.0;
     final remainingCalories = targetCalories - consumedCalories;
 
     return Container(
@@ -43,12 +45,11 @@ class CalorieMacroCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Text('Nutrition Overview', style: AppTextStyles.titleMedium()),
               Text(
-                'Nutrition Overview',
-                style: AppTextStyles.titleMedium(),
-              ),
-              Text(
-                '$remainingCalories kcal left',
+                targetCalories > 0
+                    ? '$remainingCalories kcal left'
+                    : 'No plan target yet',
                 style: const TextStyle(
                   color: AppColors.primary,
                   fontWeight: FontWeight.w600,
@@ -71,7 +72,9 @@ class CalorieMacroCard extends StatelessWidget {
                       value: calorieRatio,
                       strokeWidth: 10,
                       backgroundColor: AppColors.darkSurfaceVariant,
-                      valueColor: const AlwaysStoppedAnimation<Color>(AppColors.calories),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        AppColors.calories,
+                      ),
                       strokeCap: StrokeCap.round,
                     ),
                     Column(
@@ -86,7 +89,9 @@ class CalorieMacroCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '/ $targetCalories\nkcal',
+                          targetCalories > 0
+                              ? '/ $targetCalories\nkcal'
+                              : 'kcal logged',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontSize: 10,
@@ -106,21 +111,21 @@ class CalorieMacroCard extends StatelessWidget {
                     _buildMacroRow(
                       'Protein',
                       '$consumedProtein / ${targetProtein}g',
-                      consumedProtein / targetProtein,
+                      targetProtein > 0 ? consumedProtein / targetProtein : 0,
                       AppColors.protein,
                     ),
                     const SizedBox(height: 10),
                     _buildMacroRow(
                       'Carbs',
                       '$consumedCarbs / ${targetCarbs}g',
-                      consumedCarbs / targetCarbs,
+                      targetCarbs > 0 ? consumedCarbs / targetCarbs : 0,
                       AppColors.carbs,
                     ),
                     const SizedBox(height: 10),
                     _buildMacroRow(
                       'Fats',
                       '$consumedFats / ${targetFats}g',
-                      consumedFats / targetFats,
+                      targetFats > 0 ? consumedFats / targetFats : 0,
                       AppColors.fats,
                     ),
                   ],
@@ -133,7 +138,12 @@ class CalorieMacroCard extends StatelessWidget {
     );
   }
 
-  Widget _buildMacroRow(String name, String valueStr, double ratio, Color color) {
+  Widget _buildMacroRow(
+    String name,
+    String valueStr,
+    double ratio,
+    Color color,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

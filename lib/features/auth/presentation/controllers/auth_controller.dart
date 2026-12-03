@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/repositories/auth_repository.dart';
 import '../../domain/models/user_model.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
 
 String _signupErrorMessage(Object error) {
   if (error is DioException) {
@@ -21,6 +22,7 @@ class AuthState {
   final bool isLoading;
   final String? errorMessage;
   final String? infoMessage;
+  final bool? onboardingComplete;
 
   const AuthState({
     this.user,
@@ -28,6 +30,7 @@ class AuthState {
     this.isLoading = false,
     this.errorMessage,
     this.infoMessage,
+    this.onboardingComplete,
   });
 
   AuthState copyWith({
@@ -36,6 +39,7 @@ class AuthState {
     bool? isLoading,
     String? errorMessage,
     String? infoMessage,
+    bool? onboardingComplete,
   }) {
     return AuthState(
       user: user ?? this.user,
@@ -43,21 +47,44 @@ class AuthState {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       infoMessage: infoMessage,
+      onboardingComplete: onboardingComplete ?? this.onboardingComplete,
     );
   }
 }
 
 class AuthNotifier extends StateNotifier<AuthState> {
   final AuthRepository _authRepository;
+  final ProfileRepository _profileRepository;
 
-  AuthNotifier(this._authRepository) : super(const AuthState());
+  AuthNotifier(this._authRepository, this._profileRepository)
+    : super(const AuthState());
 
   Future<void> restoreSession() async {
     try {
       final user = await _authRepository.restoreSession();
-      state = AuthState(user: user, isAuthenticated: user != null);
+      if (user == null) {
+        state = const AuthState();
+        return;
+      }
+      try {
+        final profile = await _profileRepository.getProfile();
+        state = AuthState(
+          user: user,
+          isAuthenticated: true,
+          onboardingComplete: profile.onboardingComplete,
+        );
+      } catch (_) {
+        state = AuthState(
+          user: user,
+          isAuthenticated: true,
+          errorMessage:
+              'Your profile could not be loaded. Check your connection.',
+        );
+      }
     } catch (_) {
-      state = const AuthState();
+      state = const AuthState(
+        errorMessage: 'Your saved session could not be restored.',
+      );
     }
   }
 
@@ -69,10 +96,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
     try {
       final user = await _authRepository.login(email, password);
+      bool? onboardingComplete;
+      String? profileError;
+      try {
+        onboardingComplete =
+            (await _profileRepository.getProfile()).onboardingComplete;
+      } catch (_) {
+        profileError = 'Signed in, but your profile could not be loaded.';
+      }
       state = state.copyWith(
         user: user,
         isAuthenticated: true,
         isLoading: false,
+        onboardingComplete: onboardingComplete,
+        errorMessage: profileError,
       );
       return true;
     } catch (_) {
@@ -92,10 +129,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
     );
     try {
       final user = await _authRepository.register(name, email, password);
+      bool? onboardingComplete;
+      String? profileError;
+      try {
+        onboardingComplete =
+            (await _profileRepository.getProfile()).onboardingComplete;
+      } catch (_) {
+        profileError = 'Account created, but your profile could not be loaded.';
+      }
       state = state.copyWith(
         user: user,
         isAuthenticated: true,
         isLoading: false,
+        onboardingComplete: onboardingComplete,
+        errorMessage: profileError,
       );
       return true;
     } on EmailConfirmationPendingException {
@@ -113,8 +160,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
     }
   }
 
-  void skipAsGuest() {
-    state = state.copyWith(isAuthenticated: true, isLoading: false);
+  void markOnboardingComplete() {
+    state = state.copyWith(onboardingComplete: true, errorMessage: null);
   }
 
   Future<void> logout() async {
@@ -131,5 +178,5 @@ final authControllerProvider = StateNotifierProvider<AuthNotifier, AuthState>((
   ref,
 ) {
   final repository = ref.watch(authRepositoryProvider);
-  return AuthNotifier(repository);
+  return AuthNotifier(repository, ref.watch(profileRepositoryProvider));
 });

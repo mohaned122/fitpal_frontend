@@ -22,8 +22,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  String _selectedGoal = 'Lose Weight';
-
   @override
   void dispose() {
     _nameController.dispose();
@@ -43,7 +41,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             _passwordController.text,
           );
       if (success && mounted) {
-        context.go('/dashboard');
+        context.go('/onboarding');
       }
     }
   }
@@ -168,33 +166,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // Primary Fitness Goal Selector
-                Text(
-                  'Primary Fitness Goal',
-                  style: AppTextStyles.labelMedium().copyWith(
-                    color: AppColors.textSecondaryDark,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildGoalCard('Lose Weight', Icons.trending_down),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _buildGoalCard(
-                        'Build Muscle',
-                        Icons.fitness_center,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: _buildGoalCard('Stay Fit', Icons.bolt)),
-                  ],
-                ),
-                const SizedBox(height: 28),
-
                 // Submit Button
                 PrimaryButton(
                   text: 'Create Account',
@@ -231,53 +202,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildGoalCard(String title, IconData icon) {
-    final isSelected = _selectedGoal == title;
-    return GestureDetector(
-      onTap: () {
-        setState(() {
-          _selectedGoal = title;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.15)
-              : AppColors.darkSurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.darkBorder,
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected
-                  ? AppColors.primary
-                  : AppColors.textSecondaryDark,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isSelected
-                    ? AppColors.primary
-                    : AppColors.textPrimaryDark,
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                fontSize: 11,
-              ),
-            ),
-          ],
         ),
       ),
     );

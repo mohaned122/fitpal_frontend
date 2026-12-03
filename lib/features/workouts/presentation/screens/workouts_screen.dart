@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,225 +6,211 @@ import '../../../../app/theme/app_text_styles.dart';
 import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise.dart';
 import 'exercise_details_screen.dart';
+import 'generate_workout_screen.dart';
 import 'workout_session_screen.dart';
 
-class WorkoutsScreen extends ConsumerStatefulWidget {
+class WorkoutsScreen extends ConsumerWidget {
   const WorkoutsScreen({super.key});
 
   @override
-  ConsumerState<WorkoutsScreen> createState() => _WorkoutsScreenState();
-}
-
-class _WorkoutsScreenState extends ConsumerState<WorkoutsScreen> {
-  String _selectedMuscleGroup = 'All';
-
-  final List<String> _muscleGroups = ['All', 'Chest', 'Triceps', 'Upper Chest', 'Legs', 'Back'];
-
-  @override
-  Widget build(BuildContext context) {
-    final todayWorkoutAsync = ref.watch(todayWorkoutProvider);
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final workoutsAsync = ref.watch(allWorkoutsProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Workout Plans'),
+        actions: [
+          IconButton(
+            icon: const Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.accentPurple,
+            ),
+            tooltip: 'Generate AI Workout',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const GenerateWorkoutScreen()),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
-        child: todayWorkoutAsync.when(
-          data: (workoutPlan) {
-            final filteredExercises = _selectedMuscleGroup == 'All'
-                ? workoutPlan.exercises
-                : workoutPlan.exercises
-                    .where((ex) => ex.muscleGroup.toLowerCase().contains(_selectedMuscleGroup.toLowerCase()))
-                    .toList();
-
-            return SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Featured Workout Plan Banner
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppColors.darkSurface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.darkBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.secondary.withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                workoutPlan.category.toUpperCase(),
-                                style: const TextStyle(
-                                  color: AppColors.secondary,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 10,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              '${workoutPlan.durationMinutes} mins • ${workoutPlan.totalCaloriesBurned} kcal',
-                              style: const TextStyle(
-                                color: AppColors.textSecondaryDark,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        Text(workoutPlan.title, style: AppTextStyles.titleLarge()),
-                        const SizedBox(height: 16),
-                        SizedBox(
-                          width: double.infinity,
-                          child: ElevatedButton.icon(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => WorkoutSessionScreen(workoutPlan: workoutPlan),
-                                ),
-                              );
-                            },
-                            icon: const Icon(Icons.play_arrow_rounded),
-                            label: const Text('Start Workout Session'),
-                          ),
-                        ),
-                      ],
+        child: workoutsAsync.when(
+          data: (workouts) {
+            if (workouts.isEmpty) {
+              return _EmptyWorkouts(
+                onGenerate: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const GenerateWorkoutScreen(),
+                  ),
+                ),
+              );
+            }
+            return RefreshIndicator(
+              onRefresh: () async => ref.invalidate(allWorkoutsProvider),
+              child: ListView.separated(
+                padding: const EdgeInsets.all(20),
+                itemCount: workouts.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 16),
+                itemBuilder: (context, index) => _WorkoutCard(
+                  workout: workouts[index],
+                  onStart: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          WorkoutSessionScreen(workoutPlan: workouts[index]),
                     ),
                   ),
-                  const SizedBox(height: 24),
-
-                  // Muscle Group Filter Chips
-                  Text('Exercise Catalog', style: AppTextStyles.titleMedium()),
-                  const SizedBox(height: 12),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: _muscleGroups.map((group) {
-                        final isSelected = _selectedMuscleGroup == group;
-                        return GestureDetector(
-                          onTap: () => setState(() => _selectedMuscleGroup = group),
-                          child: Container(
-                            margin: const EdgeInsets.only(right: 8),
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            decoration: BoxDecoration(
-                              color: isSelected ? AppColors.primary : AppColors.darkSurface,
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: isSelected ? AppColors.primary : AppColors.darkBorder,
-                              ),
-                            ),
-                            child: Text(
-                              group,
-                              style: TextStyle(
-                                color: isSelected ? Colors.white : AppColors.textSecondaryDark,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                  onExerciseTap: (exercise) => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ExerciseDetailsScreen(exercise: exercise),
                     ),
                   ),
-                  const SizedBox(height: 16),
-
-                  // Exercises List
-                  ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: filteredExercises.length,
-                    itemBuilder: (context, index) {
-                      final exercise = filteredExercises[index];
-                      return _buildExerciseTile(context, exercise);
-                    },
-                  ),
-                ],
+                ),
               ),
             );
           },
           loading: () => const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           ),
-          error: (err, stack) => Center(child: Text('Error loading workouts: $err')),
+          error: (error, _) => _LoadError(
+            message: 'Workout plans could not be loaded.',
+            onRetry: () => ref.invalidate(allWorkoutsProvider),
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildExerciseTile(BuildContext context, Exercise exercise) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) => ExerciseDetailsScreen(exercise: exercise),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.darkSurface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.darkBorder),
-        ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: CachedNetworkImage(
-                imageUrl: exercise.imageUrl,
-                width: 60,
-                height: 60,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(color: AppColors.darkSurfaceVariant),
-                errorWidget: (context, url, error) => Container(
-                  width: 60,
-                  height: 60,
-                  color: AppColors.darkSurfaceVariant,
-                  child: const Icon(Icons.fitness_center, color: AppColors.textMutedDark),
+class _WorkoutCard extends StatelessWidget {
+  final WorkoutPlan workout;
+  final VoidCallback onStart;
+  final ValueChanged<Exercise> onExerciseTap;
+
+  const _WorkoutCard({
+    required this.workout,
+    required this.onStart,
+    required this.onExerciseTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.darkSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.darkBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(workout.title, style: AppTextStyles.titleLarge()),
+              ),
+              Text(
+                workout.difficulty,
+                style: const TextStyle(
+                  color: AppColors.secondary,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    exercise.name,
-                    style: const TextStyle(
-                      color: AppColors.textPrimaryDark,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${exercise.muscleGroup} • ${exercise.sets} sets x ${exercise.repetitions} reps',
-                    style: const TextStyle(
-                      color: AppColors.textSecondaryDark,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.textMutedDark),
+            ],
+          ),
+          if (workout.description?.isNotEmpty == true) ...[
+            const SizedBox(height: 8),
+            Text(workout.description!, style: AppTextStyles.bodyMedium()),
           ],
-        ),
+          const SizedBox(height: 8),
+          Text(
+            '${workout.durationMinutes} minutes · ${workout.exercises.length} exercises',
+            style: const TextStyle(color: AppColors.textSecondaryDark),
+          ),
+          const SizedBox(height: 14),
+          ...workout.exercises.map(
+            (exercise) => ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(
+                Icons.fitness_center,
+                color: AppColors.primary,
+              ),
+              title: Text(exercise.name),
+              subtitle: Text(
+                '${exercise.sets} sets × ${exercise.repetitions} reps · ${exercise.restSeconds}s rest',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => onExerciseTap(exercise),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: onStart,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: const Text('Start workout'),
+            ),
+          ),
+        ],
       ),
     );
   }
+}
+
+class _EmptyWorkouts extends StatelessWidget {
+  final VoidCallback onGenerate;
+
+  const _EmptyWorkouts({required this.onGenerate});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.fitness_center,
+            size: 48,
+            color: AppColors.textMutedDark,
+          ),
+          const SizedBox(height: 12),
+          Text('No workout plans yet', style: AppTextStyles.titleMedium()),
+          const SizedBox(height: 8),
+          Text(
+            'Generate a plan based on your fitness profile.',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.bodyMedium(),
+          ),
+          const SizedBox(height: 18),
+          ElevatedButton.icon(
+            onPressed: onGenerate,
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Generate workout'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _LoadError extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _LoadError({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(message),
+        TextButton(onPressed: onRetry, child: const Text('Try again')),
+      ],
+    ),
+  );
 }

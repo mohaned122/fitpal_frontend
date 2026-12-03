@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
@@ -8,11 +7,7 @@ class FoodItemTile extends StatelessWidget {
   final FoodItem foodItem;
   final VoidCallback? onTap;
 
-  const FoodItemTile({
-    super.key,
-    required this.foodItem,
-    this.onTap,
-  });
+  const FoodItemTile({super.key, required this.foodItem, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -30,16 +25,7 @@ class FoodItemTile extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10),
-              child: foodItem.imageUrl != null
-                  ? CachedNetworkImage(
-                      imageUrl: foodItem.imageUrl!,
-                      width: 48,
-                      height: 48,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => Container(color: AppColors.darkSurfaceVariant),
-                      errorWidget: (context, url, error) => _buildPlaceholderIcon(),
-                    )
-                  : _buildPlaceholderIcon(),
+              child: _buildPlaceholderIcon(),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -94,7 +80,11 @@ class FoodItemTile extends StatelessWidget {
       width: 48,
       height: 48,
       color: AppColors.darkSurfaceVariant,
-      child: const Icon(Icons.restaurant, color: AppColors.textMutedDark, size: 22),
+      child: const Icon(
+        Icons.restaurant,
+        color: AppColors.textMutedDark,
+        size: 22,
+      ),
     );
   }
 }

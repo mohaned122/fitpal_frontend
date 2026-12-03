@@ -1,26 +1,35 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../core/widgets/primary_button.dart';
+import '../../../progress/data/repositories/progress_repository.dart';
+import '../../../profile/data/repositories/profile_repository.dart';
+import '../../data/repositories/workout_repository.dart';
 import '../../domain/models/exercise.dart';
 
-class WorkoutSessionScreen extends StatefulWidget {
+class WorkoutSessionScreen extends ConsumerStatefulWidget {
   final WorkoutPlan workoutPlan;
 
   const WorkoutSessionScreen({super.key, required this.workoutPlan});
 
   @override
-  State<WorkoutSessionScreen> createState() => _WorkoutSessionScreenState();
+  ConsumerState<WorkoutSessionScreen> createState() =>
+      _WorkoutSessionScreenState();
 }
 
-class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
+class _WorkoutSessionScreenState extends ConsumerState<WorkoutSessionScreen> {
   int _currentExerciseIndex = 0;
   int _currentSet = 1;
   int _elapsedSeconds = 0;
   Timer? _timer;
   bool _isCompleted = false;
+  bool _isSaving = false;
+  bool _completionSaved = false;
+  String? _completionError;
 
   @override
   void initState() {
@@ -66,6 +75,40 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
       setState(() {
         _isCompleted = true;
       });
+      _saveCompletion();
+    }
+  }
+
+  Future<void> _saveCompletion() async {
+    if (_isSaving || _completionSaved) return;
+    setState(() {
+      _isSaving = true;
+      _completionError = null;
+    });
+    try {
+      await ref.read(workoutRepositoryProvider).completeWorkout(
+        widget.workoutPlan.id,
+        durationMinutes: (_elapsedSeconds ~/ 60).clamp(1, 1440),
+      );
+      ref.invalidate(allWorkoutsProvider);
+      ref.invalidate(todayWorkoutProvider);
+      ref.invalidate(workoutProgressProvider);
+      ref.invalidate(weeklyActivityProvider);
+      ref.invalidate(profileProgressProvider);
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _completionSaved = true;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _completionError =
+              'Workout finished, but its completion could not be saved. Check your connection and retry.';
+        });
+      }
     }
   }
 
@@ -140,10 +183,6 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                 style: AppTextStyles.displayMedium(),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Target Muscle: ${currentExercise.muscleGroup}',
-                style: const TextStyle(color: AppColors.textSecondaryDark, fontSize: 14),
-              ),
               const SizedBox(height: 24),
 
               // Sets Progress Card
@@ -172,7 +211,8 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Equipment: ${currentExercise.equipment}',
+                      currentExercise.instructions,
+                      textAlign: TextAlign.center,
                       style: AppTextStyles.bodyMedium(),
                     ),
                   ],
@@ -235,16 +275,32 @@ class _WorkoutSessionScreenState extends State<WorkoutSessionScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildStat('Time Spent', _formatDuration(_elapsedSeconds)),
-                    _buildStat('Calories', '${widget.workoutPlan.totalCaloriesBurned} kcal'),
                     _buildStat('Exercises', '${widget.workoutPlan.exercises.length}'),
                   ],
                 ),
               ),
+              if (_completionError != null) ...[
+                const SizedBox(height: 18),
+                Text(
+                  _completionError!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.error),
+                ),
+              ],
               const SizedBox(height: 40),
-              PrimaryButton(
-                text: 'Back to Dashboard',
-                onPressed: () => Navigator.pop(context),
-              ),
+              if (!_completionSaved)
+                PrimaryButton(
+                  text: _completionError == null
+                      ? 'Saving workout…'
+                      : 'Retry saving completion',
+                  isLoading: _isSaving,
+                  onPressed: _isSaving ? null : _saveCompletion,
+                )
+              else
+                PrimaryButton(
+                  text: 'Back to Dashboard',
+                  onPressed: () => context.go('/dashboard'),
+                ),
             ],
           ),
         ),
